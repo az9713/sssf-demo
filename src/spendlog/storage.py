@@ -14,6 +14,11 @@ def default_csv_path() -> Path:
     return Path("data/expenses.csv")
 
 
+def default_budgets_csv_path() -> Path:
+    """Return the default location of the budgets CSV, relative to cwd."""
+    return Path("data/budgets.csv")
+
+
 def parse_date(value: str) -> str:
     """Validate a YYYY-MM-DD date string, returning it normalized."""
     try:

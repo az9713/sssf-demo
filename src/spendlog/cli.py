@@ -6,13 +6,21 @@ import argparse
 import sys
 from pathlib import Path
 
-from spendlog import storage
+from spendlog import budgets, storage
 
 
 def _add_data_file_arg(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--data-file",
         default=str(storage.default_csv_path()),
+        help=argparse.SUPPRESS,
+    )
+
+
+def _add_budgets_file_arg(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--budgets-file",
+        default=str(storage.default_budgets_csv_path()),
         help=argparse.SUPPRESS,
     )
 
@@ -38,7 +46,23 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser = subparsers.add_parser("report", help="Report totals per category")
     report_parser.add_argument("--month", required=True, help="Month (YYYY-MM)")
     _add_data_file_arg(report_parser)
+    _add_budgets_file_arg(report_parser)
     report_parser.set_defaults(func=cmd_report)
+
+    budget_parser = subparsers.add_parser("budget", help="Manage category budgets")
+    budget_subparsers = budget_parser.add_subparsers(
+        dest="budget_command", required=True
+    )
+
+    budget_set_parser = budget_subparsers.add_parser("set", help="Set a category budget")
+    budget_set_parser.add_argument("--category", required=True, help="Expense category")
+    budget_set_parser.add_argument("--amount", required=True, help="Monthly budget amount")
+    _add_budgets_file_arg(budget_set_parser)
+    budget_set_parser.set_defaults(func=cmd_budget_set)
+
+    budget_list_parser = budget_subparsers.add_parser("list", help="List all budgets")
+    _add_budgets_file_arg(budget_list_parser)
+    budget_list_parser.set_defaults(func=cmd_budget_list)
 
     return parser
 
@@ -54,6 +78,32 @@ def cmd_add(args: argparse.Namespace) -> int:
     path = Path(args.data_file)
     storage.append_expense(path, date, amount, args.category, args.note)
     print(f"Added expense: {date}  {amount:.2f}  {args.category}  {args.note}")
+    return 0
+
+
+def cmd_budget_set(args: argparse.Namespace) -> int:
+    try:
+        amount = storage.parse_amount(args.amount)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    path = Path(args.budgets_file)
+    budgets.set_budget(path, args.category, amount)
+    print(f"Set budget: {args.category}  {amount:.2f}")
+    return 0
+
+
+def cmd_budget_list(args: argparse.Namespace) -> int:
+    path = Path(args.budgets_file)
+    all_budgets = budgets.read_budgets(path)
+
+    if not all_budgets:
+        print("No budgets found.")
+        return 0
+
+    for category in sorted(all_budgets):
+        print(f"{category}: {all_budgets[category]:.2f}")
     return 0
 
 
@@ -103,6 +153,18 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(f"{category}: {total:.2f}")
 
     print(f"Total: {grand_total:.2f}")
+
+    all_budgets = budgets.read_budgets(Path(args.budgets_file))
+    if all_budgets:
+        print("Budgets:")
+        for category in sorted(all_budgets):
+            budget_amount = all_budgets[category]
+            spent = totals.get(category, 0.0)
+            line = f"{category}: {spent:.2f} / {budget_amount:.2f}"
+            if spent > budget_amount:
+                line += " OVER"
+            print(line)
+
     return 0
 
 
