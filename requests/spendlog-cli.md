@@ -1,0 +1,4 @@
+Build a command-line expense tracker in Python: `uv run python -m spendlog <command>` with subcommands add, list, and report.
+Where: src/spendlog/ (new package), tests/ (new pytest tests), pyproject.toml (new, with `[tool.pytest.ini_options]` and src layout config so `uv run --with pytest pytest -q` works from the repo root)
+Done means: `add` appends an expense (date YYYY-MM-DD, amount, category, note) to data/expenses.csv creating it with a header if missing; `list` prints expenses with optional --category and --month (YYYY-MM) filters; `report` prints per-category totals for a required --month; invalid amounts and dates exit non-zero with a message on stderr; `uv run --with pytest pytest -q` passes with tests covering add, both list filters, report totals, and one invalid-input case.
+Out of scope: currencies, budgets, editing or deleting entries, config files, any GUI or web layer.

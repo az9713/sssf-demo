@@ -8,6 +8,17 @@ so a CI log reads exactly like a terminal.
 
 from __future__ import annotations
 
+import sys
+
+# On Windows, stdio defaults to a legacy codepage (cp1252) that cannot encode
+# the glyphs every line here uses (▶ ✓ ✗ …) — printing would raise
+# UnicodeEncodeError. Force UTF-8; errors="replace" keeps a hostile terminal
+# from ever killing a run over a character.
+if sys.platform == "win32":
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+
 from rich.console import Console as RichConsole
 from rich.markup import escape
 from rich.panel import Panel
