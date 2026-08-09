@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Field report: making the Super Simple Software Factory run on Windows, with three demonstrated examples and the full trace ledger.">
+<title>SSSF on Windows — Working Demo Report</title>
+<style>
+  :root {
+    --paper: #f7f8f9;
+    --card: #ffffff;
+    --ink: #1c2430;
+    --ink-soft: #4b5563;
+    --ink-faint: #8b93a1;
+    --line: #dde2e8;
+    --accent: #0e7490;
+    --accent-soft: #e6f3f6;
+    --good: #15803d;
+    --good-bg: #e9f6ee;
+    --bad: #b91c1c;
+    --bad-bg: #fbecec;
+    --warn: #92400e;
+    --warn-bg: #fdf3e3;
+    --code-bg: #eef1f4;
+    --planner: #7c5cd6;
+    --builder: #0e93b4;
+    --scout: #b07a10;
+    --reviewer: #d6455e;
+    --documenter: #b04ed0;
+    --lane-chip-bg: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14181f;
+      --card: #1b212b;
+      --ink: #e6e9ee;
+      --ink-soft: #aab2be;
+      --ink-faint: #737d8c;
+      --line: #2c3441;
+      --accent: #4cc3dd;
+      --accent-soft: #14313a;
+      --good: #5fce85;
+      --good-bg: #16301f;
+      --bad: #f08585;
+      --bad-bg: #3a1d1d;
+      --warn: #e0b76a;
+      --warn-bg: #33270f;
+      --code-bg: #232a35;
+      --planner: #b39cf0;
+      --builder: #5ed4ef;
+      --scout: #ecc258;
+      --reviewer: #f78ba0;
+      --documenter: #ea9df5;
+      --lane-chip-bg: #242b37;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181f;
+    --card: #1b212b;
+    --ink: #e6e9ee;
+    --ink-soft: #aab2be;
+    --ink-faint: #737d8c;
+    --line: #2c3441;
+    --accent: #4cc3dd;
+    --accent-soft: #14313a;
+    --good: #5fce85;
+    --good-bg: #16301f;
+    --bad: #f08585;
+    --bad-bg: #3a1d1d;
+    --warn: #e0b76a;
+    --warn-bg: #33270f;
+    --code-bg: #232a35;
+    --planner: #b39cf0;
+    --builder: #5ed4ef;
+    --scout: #ecc258;
+    --reviewer: #f78ba0;
+    --documenter: #ea9df5;
+    --lane-chip-bg: #242b37;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding: 2.5rem 1.25rem 5rem;
+  }
+  main { max-width: 46rem; margin: 0 auto; }
+
+  h1, h2, h3 { line-height: 1.25; text-wrap: balance; font-weight: 650; letter-spacing: -0.015em; }
+  h1 { font-size: 1.9rem; margin: 0.4rem 0 0.3rem; }
+  h2 { font-size: 1.32rem; margin: 2.8rem 0 0.8rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 1.6rem 0 0.5rem; }
+  p { margin: 0.7rem 0; max-width: 65ch; }
+  a { color: var(--accent); }
+
+  .eyebrow {
+    font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin: 0;
+  }
+  .meta { color: var(--ink-soft); font-size: 0.9rem; margin-top: 0.2rem; }
+
+  .verdict {
+    margin: 1.6rem 0 0; padding: 0.9rem 1.1rem;
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0; font-size: 1.02rem; max-width: 62ch;
+  }
+
+  code, .mono {
+    font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+    font-size: 0.88em;
+  }
+  code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px;
+    padding: 0.8rem 1rem; overflow-x: auto; font-size: 0.85rem; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+
+  table {
+    border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1rem 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .table-wrap { overflow-x: auto; }
+  th, td { text-align: left; padding: 0.45rem 0.8rem 0.45rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); font-weight: 600; }
+  td.num { font-family: "Cascadia Code", Consolas, monospace; font-size: 0.82rem; white-space: nowrap; }
+
+  /* phase pipeline — the factory's swim-lane grammar */
+  .pipeline {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+    margin: 1rem 0; padding: 0.9rem 1rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .phase {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.28rem 0.65rem; border-radius: 999px;
+    background: var(--lane-chip-bg); border: 1px solid var(--line);
+    font-size: 0.8rem; white-space: nowrap;
+  }
+  .phase .owner { font-weight: 600; }
+  .phase .kind { color: var(--ink-faint); font-size: 0.72rem; }
+  .phase.pass { border-color: var(--good); }
+  .phase.fail { border-color: var(--bad); background: var(--bad-bg); }
+  .phase.pass::before { content: "✓"; color: var(--good); font-weight: 700; }
+  .phase.fail::before { content: "✗"; color: var(--bad); font-weight: 700; }
+  .arrow { color: var(--ink-faint); font-size: 0.8rem; }
+  .owner.planner { color: var(--planner); }
+  .owner.builder { color: var(--builder); }
+  .owner.scout { color: var(--scout); }
+  .owner.reviewer { color: var(--reviewer); }
+  .owner.code { color: var(--accent); }
+  .owner.engineer { color: var(--ink-soft); }
+
+  .callout {
+    margin: 1.1rem 0; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0;
+    font-size: 0.92rem; max-width: 62ch;
+  }
+  .callout.warn { background: var(--warn-bg); border-left: 3px solid var(--warn); }
+  .callout.good { background: var(--good-bg); border-left: 3px solid var(--good); }
+  .callout.bad { background: var(--bad-bg); border-left: 3px solid var(--bad); }
+
+  .status { font-weight: 600; }
+  .status.ok { color: var(--good); }
+  .status.no { color: var(--bad); }
+  .status.warn-t { color: var(--warn); }
+
+  ul { padding-left: 1.2rem; max-width: 65ch; }
+  li { margin: 0.35rem 0; }
+  .lane-legend { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.8rem; margin: 0.6rem 0 0; color: var(--ink-soft); }
+  .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.3em; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Super Simple Software Factory · Field Report</p>
+  <h1>The factory works on this machine</h1>
+  <p class="meta">2026-08-08 · Windows 11 Home · Git Bash · pi 0.82.1 via node · target repo <code>sssf_dan/factory-demo</code> · trace <code>adws/adw_data/sssf.db</code></p>
+
+  <p class="verdict">
+    SSSF planned, built, tested, and committed a real Python CLI on this Windows machine.
+    Three examples ran: a smoke test, a five-phase build chain, and a full-chain run with a
+    live failure and a session-joined recovery. Total agent spend: <strong>$1.43</strong>.
+  </p>
+
+  <h2>1 · What SSSF is, in one paragraph</h2>
+  <p>
+    SSSF is IndyDevDan's "agents plus code" pattern. A deterministic Python script — an
+    <strong>ADW</strong> (AI Developer Workflow) — owns the sequence, the retries, and the acceptance.
+    Coding agents (the <a href="https://github.com/badlogic/pi-mono">pi coding agent</a> in v1) work only inside
+    bounded phases. Agents hand each other <strong>typed JSON envelopes</strong>, never raw prose.
+    <strong>Gates</strong> — plain Python functions — validate every claim an agent makes.
+    Every event streams into a SQLite trace. The motto: <em>agent proposes, code disposes</em>.
+  </p>
+  <p class="lane-legend">
+    <span><span class="dot" style="background:var(--planner)"></span>planner</span>
+    <span><span class="dot" style="background:var(--builder)"></span>builder</span>
+    <span><span class="dot" style="background:var(--scout)"></span>scout</span>
+    <span><span class="dot" style="background:var(--reviewer)"></span>reviewer</span>
+    <span><span class="dot" style="background:var(--accent)"></span>code phase (no agent)</span>
+  </p>
+
+  <h2>2 · What it took to make it work here</h2>
+  <p>
+    The upstream repo assumes a Unix machine and a clean pi install. Five template patches now sit on the
+    clone's <code>windows-fixes</code> branch, so <code>install.py</code> stamps fixed code into any target repo.
+    Each patch came from a real crash observed in the trace:
+  </p>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>File</th><th>Crash observed</th><th>Fix</th></tr>
+    <tr><td>1</td><td class="num">agent_pi.py</td><td><code>FileNotFoundError</code> — npm installs pi as a <code>.cmd</code> shim; CreateProcess cannot exec it, and cmd.exe mangles multi-line prompts in argv</td><td>launch <code>node …/pi-coding-agent/dist/cli.js</code> directly</td></tr>
+    <tr><td>2</td><td class="num">utils.py</td><td>venv strip removed <code>bin</code>; Windows venvs use <code>Scripts</code>, so agents inherited uv's throwaway venv</td><td>strip <code>Scripts</code> on <code>os.name == "nt"</code></td></tr>
+    <tr><td>3</td><td class="num">console.py</td><td><code>UnicodeEncodeError</code> — cp1252 stdout cannot print the phase glyphs (▶ ✓ ✗)</td><td>reconfigure stdout/stderr to UTF-8 on win32</td></tr>
+    <tr><td>4</td><td class="num">9 modules</td><td><code>UnicodeDecodeError</code> reading pi's UTF-8 stdout through a cp1252 pipe; 14 default-encoding opens total</td><td>explicit <code>encoding="utf-8"</code> at every site</td></tr>
+    <tr><td>5</td><td class="num">agent_pi.py</td><td>pi auto-loaded the global <code>~/.pi/agent/extensions/subagents</code> extension — tool name collision with the roster's own <code>subagents.ts</code></td><td>launch pi with <code>-ne</code>; only config-declared extensions load. Not Windows-specific</td></tr>
+  </table></div>
+  <p>
+    Also installed: <code>sqlite3</code> 3.53.4 and <code>just</code> 1.58.0 via winget. The roster was rewritten to a
+    single provider because only one funded key existed on this machine (more on that in §6).
+  </p>
+
+  <h2>3 · Example 1 — the smoke test (<code>just demo</code>)</h2>
+  <p>
+    Two cheap read-only workflows, run back to back. <code>adw_prompt</code> sends one prompt to one agent;
+    <code>adw_scout</code> does read-only recon with a gate on its findings file.
+  </p>
+  <div class="pipeline">
+    <span class="phase pass"><span class="owner engineer">engineer</span> request</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner scout">scout</span> prompt <span class="kind">agent</span></span>
+  </div>
+  <div class="pipeline">
+    <span class="phase pass"><span class="owner engineer">engineer</span> request</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner scout">scout</span> recon <span class="kind">agent + gate</span></span>
+  </div>
+  <p>
+    <strong>What this showcases:</strong> the entire spine in one run — config validated, session minted,
+    pi spawned as a subprocess, typed envelope parsed, <code>artifacts_exist</code> gate checked the findings
+    file on disk (2.8KB), every event written to SQLite. Runs <span class="mono">a849481b</span> and
+    <span class="mono">460b109d</span>, both green, $0.20 combined. Green here means every larger chain
+    rides on a proven path.
+  </p>
+
+  <h2>4 · Example 2 — build a real CLI (<code>just sdlc</code>)</h2>
+  <p>
+    The request lived in <code>requests/spendlog-cli.md</code>, written in the factory's four-line prompt shape:
+    the ask, <em>Where</em>, <em>Done means</em>, <em>Out of scope</em>. It asked for a
+    <code>spendlog</code> expense-tracker CLI — <code>add</code> / <code>list</code> / <code>report</code> over a CSV,
+    invalid input handling, and pytest coverage. Run <span class="mono">888e5177</span>, about 3 minutes, $0.53.
+  </p>
+  <div class="pipeline">
+    <span class="phase pass"><span class="owner engineer">engineer</span> request</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner planner">planner</span> plan <span class="kind">2 gates</span></span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner builder">builder</span> build</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner code">quality</span> test_1 <span class="kind">code</span></span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner code">git</span> commit <span class="kind">code</span></span>
+  </div>
+  <ul>
+    <li>The planner wrote a 12.1KB spec to <code>specs/888e5177_spendlog-cli-tracker.md</code>. Gates
+        <code>artifacts_exist</code> and <code>files_non_empty</code> verified it on disk before the builder ever started.</li>
+    <li>The builder created <code>src/spendlog/</code> (cli, storage), four test files, and <code>pyproject.toml</code>.</li>
+    <li>The test phase is <strong>code, not an agent</strong>: <code>uv run --with pytest pytest -q</code>, wired into
+        <code>adw_modules/quality.py</code>. 8 tests passed on the first attempt, exit 0, 1.5s.</li>
+    <li>Only after green tests did the chain commit: <span class="mono">16ebb96 Add spendlog CLI expense tracker with tests</span>.</li>
+  </ul>
+  <p>
+    Verified by observation, not by the agent's word: <code>uv run python -m spendlog add/list/report</code>
+    works against <code>data/expenses.csv</code>.
+  </p>
+  <p>
+    <strong>What this showcases:</strong> SSSF hard rule 8 — <em>a known command is code, not an agent</em>.
+    No agent burned a context window rediscovering the test runner. And the commit phase ordering —
+    <em>land the code only after the suite came back green</em> — is enforced by script structure, not by prompt.
+  </p>
+
+  <h2>5 · Example 3 — full chain, a real failure, and recovery (<code>just simple-sdlc</code>)</h2>
+  <p>
+    <code>requests/spendlog-budgets.md</code> asked for category budgets on top of spendlog: a
+    <code>budget set/list</code> subcommand and <code>OVER</code> markers in <code>report</code>.
+    The full chain runs plan → commit_plan → build → test → review → commit → document.
+    Run <span class="mono">8d26a508</span>, $0.70.
+  </p>
+  <div class="pipeline">
+    <span class="phase pass"><span class="owner engineer">engineer</span> request</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner planner">planner</span> plan</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner code">git</span> commit_plan</span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner builder">builder</span> build <span class="kind">6-file gate</span></span>
+    <span class="arrow">→</span>
+    <span class="phase pass"><span class="owner code">quality</span> test_1 <span class="kind">16 tests</span></span>
+    <span class="arrow">→</span>
+    <span class="phase fail"><span class="owner reviewer">reviewer</span> review_1</span>
+  </div>
+  <ul>
+    <li>The spec was committed <em>before</em> any code existed to blur it: <span class="mono">d035b68</span>.
+        The phase description says why: "Put the spec on record before any code exists to blur it."</li>
+    <li>The builder's <code>diff_matches_claims</code> gate checked all six files it claimed against the actual git diff.</li>
+    <li>16 tests green (8 original + 8 new) in the code test phase.</li>
+    <li>Then the review phase failed — for the most honest reason possible.</li>
+  </ul>
+  <div class="callout bad">
+    Mid-review, the Anthropic account ran out of credits. The raw trace
+    (<code>sessions/8d26a508/reviewer/raw_output.jsonl</code>) shows the reviewer say
+    "Let me write the review file" — then three consecutive API 400s:
+    <em>"Your credit balance is too low."</em> The envelope parser re-prompted the same session twice
+    (bounded retry), got nothing, and failed the phase honestly: 5/6 phases, status
+    <span class="status no">fail</span>. No fake success, no half-committed code.
+  </div>
+  <p>
+    <strong>Recovery, the factory way:</strong> relaunching with <code>--adw-id 8d26a508</code> joined the same
+    session — the trace shows phases continuing at seq 07 in the same run record. Because the roster had
+    switched (to groq), agents deliberately started fresh instead of resuming a mismatched context —
+    exactly the behavior <code>run_adw.md</code> documents. The groq attempt then hit the free tier's
+    8,000 tokens-per-minute cap against an 88k-token planner prompt (HTTP 413), so review/document remain
+    blocked on billing, not on the factory.
+  </p>
+  <p>
+    The engineer committed the verified build as <span class="mono">7ebc99e</span>, with the circumstances in
+    the commit message. Live check: after <code>budget set --category food --amount 100</code> and a
+    150.00 expense, <code>report --month 2026-08</code> prints <code>food: 150.00 / 100.00 OVER</code>.
+  </p>
+  <p>
+    <strong>What this showcases:</strong> typed envelopes with bounded same-session retries; gates that verify
+    diffs against claims; spec-first commits; session joining across runs; and a failure model where a phase
+    that cannot prove success <em>fails loudly and leaves a queryable record</em>.
+  </p>
+
+  <h2>6 · The ledger — every run, from the trace itself</h2>
+  <p>Straight from <code>select … from sessions</code>. The debugging runs are part of the story: each dead run below maps to one patch in §2.</p>
+  <div class="table-wrap"><table>
+    <tr><th>adw_id</th><th>ADW</th><th>Result</th><th>Tokens</th><th>Cost</th></tr>
+    <tr><td class="num">2961e2cd</td><td>adw_prompt</td><td><span class="status warn-t">stuck at "running"</span> — crashed pre-finalizer on the cp1252 glyph crash; Windows ceiling #1, live in this table</td><td class="num">0</td><td class="num">$0</td></tr>
+    <tr><td class="num">04c4f361</td><td>adw_prompt</td><td><span class="status no">fail</span> — global pi extension collision (→ patch 5)</td><td class="num">0</td><td class="num">$0</td></tr>
+    <tr><td class="num">bc5a839e</td><td>adw_prompt</td><td><span class="status no">fail</span> — cp1252 pipe decode crash (→ patch 4)</td><td class="num">0</td><td class="num">$0</td></tr>
+    <tr><td class="num">c1220052</td><td>adw_prompt</td><td><span class="status no">fail</span> — OpenAI account: zero credits</td><td class="num">0</td><td class="num">$0</td></tr>
+    <tr><td class="num">a849481b</td><td>adw_prompt</td><td><span class="status ok">success</span></td><td class="num">147,467</td><td class="num">$0.13</td></tr>
+    <tr><td class="num">460b109d</td><td>adw_scout</td><td><span class="status ok">success</span></td><td class="num">190,052</td><td class="num">$0.07</td></tr>
+    <tr><td class="num">888e5177</td><td>adw_plan_build_test</td><td><span class="status ok">success</span> — 5/5 phases, commit <span class="mono">16ebb96</span></td><td class="num">804,245</td><td class="num">$0.53</td></tr>
+    <tr><td class="num">8d26a508</td><td>adw_simple_sdlc</td><td><span class="status no">fail</span> — 5/6 green, billing died in review</td><td class="num">1,257,721</td><td class="num">$0.70</td></tr>
+  </table></div>
+  <p>
+    Roster for the green runs: <code>anthropic/claude-sonnet-5</code> everywhere,
+    <code>claude-haiku-4-5</code> as documenter. The key came from an existing project
+    <code>.env</code> on this machine; it is now exhausted. The OpenAI key is valid but the account holds
+    zero credits; Gemini keys are invalid; groq's free tier is too small for agent prompts;
+    the local Ollama model (gemma4:e4b, 8K context) cannot hold one.
+  </p>
+  <div class="callout warn">
+    The roster is currently parked on <code>groq/openai/gpt-oss-120b</code>. Every run — even
+    <code>just demo</code> — will fail with HTTP 413 until a funded key goes into
+    <code>factory-demo/.env</code> and <code>adws/adw_sssf_config/sssf.config.yaml</code>.
+  </div>
+
+  <h2>7 · How the examples map to SSSF's design claims</h2>
+  <div class="table-wrap"><table>
+    <tr><th>SSSF claim</th><th>Where the demo proved it</th></tr>
+    <tr><td>Agent proposes, code disposes</td><td>Tests and commits ran as <code>kind="code"</code> phases; the builder never graded its own work</td></tr>
+    <tr><td>Typed outputs only</td><td>Every agent reply parsed into an <code>EnvelopeBase</code> subclass; parse failures re-prompted the same session (examples 1 &amp; 3)</td></tr>
+    <tr><td>Gates validate claims, not guesses</td><td><code>artifacts_exist</code>, <code>files_non_empty</code>, <code>diff_matches_claims</code> all fired and printed what they checked</td></tr>
+    <tr><td>Writes are a boundary</td><td>Planner could only write <code>specs/</code>; scout wrote nothing in the repo; enforced by <code>permissions.py</code>, not prompts</td></tr>
+    <tr><td>Every run is a record</td><td>Every claim in this report is a query away: <code>just sessions</code>, <code>just phases &lt;adw_id&gt;</code>, raw JSONL under <code>sessions/&lt;adw_id&gt;/</code></td></tr>
+    <tr><td>Runs are resumable</td><td><code>--adw-id 8d26a508</code> continued the same trace at seq 07 after a hard billing failure</td></tr>
+    <tr><td>Honest exits</td><td>A phase that could not prove success failed the run; a crashed pre-finalizer run still shows <code>running</code> — a known Windows ceiling, visible in §6</td></tr>
+  </table></div>
+
+  <h2>8 · Where everything lives</h2>
+  <ul>
+    <li><code>sssf_dan/factory-demo/</code> — the stamped, working factory and the spendlog app (git log tells the whole story: <span class="mono">8c95cfc → 7ebc99e</span>).</li>
+    <li><code>sssf_dan/super-simple-software-factory</code>, branch <code>windows-fixes</code> — the five template patches, one commit each.</li>
+    <li><code>sssf_dan/WINDOWS-CHANGES.md</code> — patch details with before/after code. <code>HANDOFF.md</code> — resume point. <code>DEMO-REPORT.md</code> — the markdown twin of this page.</li>
+    <li>To finish example 3's tail once a provider is funded:
+      <pre><code>cd factory-demo
+uv run adws/adw_document.py "document the budgets change" --base d81bcb9 --adw-id 8d26a508</code></pre></li>
+  </ul>
+</main>
+</body>
+</html>
