@@ -1,0 +1,4 @@
+Add monthly category budgets to spendlog: a new `budget` subcommand and budget-aware report output.
+Where: src/spendlog/cli.py and src/spendlog/storage.py (extend), src/spendlog/budgets.py (new), tests/ (extend)
+Done means: `budget set --category C --amount N` persists a budget to data/budgets.csv (one row per category, setting again overwrites); `budget list` prints all budgets; `report --month M` additionally prints, for each category that has a budget, spent vs budget and the marker OVER when spent > budget; invalid budget amounts exit non-zero with a message on stderr; `uv run --with pytest pytest -q` passes with new tests covering budget set, overwrite, list, an over-budget report, and an under-budget report.
+Out of scope: per-month budgets (one budget per category applies to every month), currencies, editing or deleting expenses or budgets, any GUI.
