@@ -232,6 +232,10 @@ def run(request: PiRequest, on_event: Optional[Callable[[dict], None]] = None,
     provider, model_id = resolve_model(request.model)
     cmd = [
         *PI_ARGV, "-p", "--mode", "json",
+        # -ne: hermetic harness — only config-declared -e extensions load;
+        # a user's globally installed pi extensions would otherwise be
+        # discovered too and can collide with them (duplicate tool names).
+        "-ne",
         "--provider", provider, "--model", model_id,
         "--thinking", request.thinking,
         "--session-id", request.session_id,
