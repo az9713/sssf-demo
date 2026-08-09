@@ -57,7 +57,7 @@ def resolve_prompt(arg: str) -> str:
     try:
         p = Path(arg)
         if p.is_file():
-            return p.read_text()
+            return p.read_text(encoding="utf-8")
     except OSError:
         pass
     return arg

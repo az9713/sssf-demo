@@ -51,7 +51,7 @@ def json_parses(envelope: EnvelopeBase, run) -> GateReport:
         if p.suffix != ".json" or not p.exists():
             continue
         try:
-            parsed = json.loads(p.read_text())
+            parsed = json.loads(p.read_text(encoding="utf-8"))
             report.check(a, True, f"parses, {type(parsed).__name__}")
         except json.JSONDecodeError as e:
             report.check(a, False, f"declared JSON artifact does not parse: {e}")
