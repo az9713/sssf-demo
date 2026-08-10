@@ -4,7 +4,7 @@
 
 📄 **Live demo report: [az9713.github.io/sssf-demo](https://az9713.github.io/sssf-demo/)**
 
-![Demo report screenshot](docs/screenshot.jpg)
+[![Demo report screenshot](docs/screenshot.jpg)](https://az9713.github.io/sssf-demo/)
 
 ## What this is
 
