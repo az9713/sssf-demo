@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Beginner-level walkthrough of the Super Simple Software Factory, with every concept linked to exact lines of the code.">
+<title>How SSSF Works — A Software Factory, Explained From Zero</title>
+<style>
+  :root {
+    --bg: #faf7f2;
+    --bg-raise: #f2ede4;
+    --ink: #1c1a17;
+    --ink-soft: #5a544b;
+    --line: #ddd5c8;
+    --accent: #2b5d8a;
+    --accent-ink: #ffffff;
+    --good: #2f7d4f;
+    --bad: #a63d3d;
+    --agent: #9a6a12;
+    --agent-bg: #f6ead2;
+    --code-lane: #2b5d8a;
+    --code-lane-bg: #dfe9f2;
+    --engineer-bg: #e8e3da;
+    --mono-bg: #f0ebe2;
+    --ref-bg: #eef2f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16151a;
+      --bg-raise: #1e1d24;
+      --ink: #e8e5df;
+      --ink-soft: #a9a49b;
+      --line: #34323c;
+      --accent: #7ea8cc;
+      --accent-ink: #10151b;
+      --good: #6fbf8f;
+      --bad: #d08080;
+      --agent: #d0a45c;
+      --agent-bg: #2b2416;
+      --code-lane: #7ea8cc;
+      --code-lane-bg: #1a2430;
+      --engineer-bg: #26242c;
+      --mono-bg: #211f27;
+      --ref-bg: #1c2229;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16151a;
+    --bg-raise: #1e1d24;
+    --ink: #e8e5df;
+    --ink-soft: #a9a49b;
+    --line: #34323c;
+    --accent: #7ea8cc;
+    --accent-ink: #10151b;
+    --good: #6fbf8f;
+    --bad: #d08080;
+    --agent: #d0a45c;
+    --agent-bg: #2b2416;
+    --code-lane: #7ea8cc;
+    --code-lane-bg: #1a2430;
+    --engineer-bg: #26242c;
+    --mono-bg: #211f27;
+    --ref-bg: #1c2229;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.65;
+    margin: 0;
+    font-size: 1.02rem;
+  }
+  main {
+    max-width: 72ch;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 5rem;
+  }
+  h1, h2, h3 {
+    font-family: Cambria, Georgia, "Times New Roman", serif;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  h1 { font-size: 2.3rem; margin: 0.5rem 0 0.25rem; }
+  h2 {
+    font-size: 1.55rem;
+    margin: 3rem 0 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  h3 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
+  p { margin: 0.75rem 0; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+  .lede { font-size: 1.12rem; color: var(--ink-soft); margin-top: 0.75rem; }
+
+  code, pre {
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 0.88em;
+  }
+  code {
+    background: var(--mono-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--mono-bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .table-wrap { overflow-x: auto; margin: 1rem 0; }
+  th, td {
+    text-align: left;
+    padding: 0.45rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+  }
+
+  .code-ref {
+    background: var(--ref-bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 0.6rem 0.9rem;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+  }
+  .code-ref .lbl {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+  .code-ref a { word-break: break-all; }
+
+  .callout {
+    background: var(--bg-raise);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+  }
+  .callout.good { border-left: 4px solid var(--good); }
+  .callout.bad { border-left: 4px solid var(--bad); }
+
+  /* assembly line diagram */
+  .line-wrap { overflow-x: auto; padding: 0.5rem 0 0.75rem; }
+  .assembly {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: max-content;
+  }
+  .station {
+    border: 1.5px solid;
+    border-radius: 6px;
+    padding: 0.3rem 0.6rem;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .station small { display: block; font-family: "Segoe UI", sans-serif; font-size: 0.66rem; color: var(--ink-soft); }
+  .st-agent { border-color: var(--agent); background: var(--agent-bg); }
+  .st-code { border-color: var(--code-lane); background: var(--code-lane-bg); }
+  .st-eng { border-color: var(--ink-soft); background: var(--engineer-bg); }
+  .arrow { color: var(--ink-soft); font-size: 0.9rem; }
+  .loop-note {
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    font-family: "Segoe UI", sans-serif;
+  }
+  .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.82rem; margin: 0.5rem 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .swatch { width: 0.85rem; height: 0.85rem; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 1rem 0; }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 1.4rem 3rem;
+    border-left: 1px solid var(--line);
+    margin-left: 1rem;
+  }
+  .steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: -1rem;
+    top: -0.1rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: Cambria, Georgia, serif;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .steps h3 { margin: 0 0 0.4rem; }
+
+  dl.gloss dt { font-weight: 700; margin-top: 0.9rem; }
+  dl.gloss dd { margin: 0.15rem 0 0 0; color: var(--ink-soft); }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<main>
+  <p class="kicker">Field guide · Super Simple Software Factory</p>
+  <h1>How a software factory works</h1>
+  <p class="lede">
+    A plain-language walkthrough of IndyDevDan's <em>Super Simple Software Factory</em> (SSSF),
+    written for readers who have never used an AI coding agent. Every concept links to the
+    exact lines of a real, running deployment:
+    <a href="https://github.com/az9713/sssf-demo">github.com/az9713/sssf-demo</a>
+    — a factory that planned, built, tested, and committed a working Python program by itself.
+  </p>
+  <p class="lede" style="font-size:0.9rem;">
+    All code links are pinned to commit <code>0e9bd6c</code>, so the line numbers stay correct forever.
+  </p>
+
+  <h2 id="three-words">1 · Three words you need first</h2>
+  <p>
+    <strong>An AI coding agent</strong> is a program that puts a large language model (an "LLM",
+    the technology behind chatbots) in a loop with real tools. You give it a goal in plain English.
+    It reads files, runs commands, edits code, looks at the results, and repeats — until it decides
+    it is done. The agent used here is called <a href="https://github.com/badlogic/pi-mono">pi</a>.
+    Think of it as a very fast junior developer who never gets tired, but who also
+    sometimes declares victory without checking their work.
+  </p>
+  <p>
+    <strong>A harness</strong> is everything wrapped <em>around</em> the agent to keep it useful:
+    which tools it may touch, which files it may write, what its instructions say, what shape its
+    answer must have, and what happens when its answer is wrong. The agent supplies intelligence;
+    the harness supplies discipline.
+  </p>
+  <p>
+    <strong>A software factory</strong> is the next step up: a set of ordinary, boring Python scripts
+    that run <em>several</em> harnessed agents in a fixed order — plan, then build, then test, then
+    review — the way an assembly line runs parts through stations. The scripts are called
+    <strong>ADWs</strong>: <em>AI Developer Workflows</em>.
+  </p>
+
+  <h2 id="why">2 · The problem the factory solves</h2>
+  <p>
+    Why not just tell one agent "build me an expense tracker" and walk away?
+    Because an unsupervised agent fails in quiet ways:
+  </p>
+  <ul>
+    <li>It <em>says</em> "all tests pass" without having run the tests.</li>
+    <li>It claims it created a file that does not exist.</li>
+    <li>It wanders — refactoring things nobody asked about.</li>
+    <li>When it fails halfway, you have no record of what happened or where.</li>
+  </ul>
+  <p>
+    The factory's answer fits in four words: <strong>"agent proposes, code disposes."</strong>
+    The agent may <em>propose</em> anything — a plan, a diff, a review verdict.
+    But deterministic code — plain Python with no AI in it — decides whether the proposal
+    is <em>accepted</em>. Code runs the tests. Code checks that claimed files exist.
+    Code decides whether to retry, continue, or fail honestly. The LLM is never the judge
+    of its own work.
+  </p>
+
+  <h2 id="assembly-line">3 · The assembly line at a glance</h2>
+  <p>
+    Here is the factory's biggest workflow, <code>adw_simple_sdlc.py</code>, drawn as its stations.
+    Amber stations are agents (an LLM works there). Blue stations are pure code (no LLM at all).
+    Read it left to right:
+  </p>
+  <div class="line-wrap" role="img" aria-label="Pipeline: request, plan, commit plan, build, test with fix loop, review with revise loop, commit build, capture changes, document, commit docs">
+    <div class="assembly">
+      <div class="station st-eng">request<small>engineer</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-agent">plan<small>planner</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-code">commit_plan<small>git</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-agent">build<small>builder</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-code">test<small>pytest ⟲ fix ×3</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-agent">review<small>reviewer ⟲ revise ×2</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-code">commit_build<small>git</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-code">changes<small>git diff</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-agent">document<small>documenter</small></div>
+      <span class="arrow">→</span>
+      <div class="station st-code">commit_docs<small>git</small></div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><span class="swatch" style="border-color:var(--agent);background:var(--agent-bg)"></span> agent station (LLM)</span>
+    <span><span class="swatch" style="border-color:var(--code-lane);background:var(--code-lane-bg)"></span> code station (no LLM)</span>
+    <span><span class="swatch" style="border-color:var(--ink-soft);background:var(--engineer-bg)"></span> engineer (you)</span>
+    <span class="loop-note">⟲ = bounded retry loop</span>
+  </div>
+  <p>
+    Notice what is <em>blue</em>: testing, committing, and measuring the diff.
+    The moments where trust matters most are exactly the moments no LLM is involved.
+  </p>
+  <aside class="code-ref">
+    <span class="lbl">See the code</span>
+    The whole sequence above is ~100 lines of ordinary Python:
+    <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_simple_sdlc.py#L65-L174">adws/adw_simple_sdlc.py, lines 65–174</a>.
+    The loop limits are constants at
+    <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_simple_sdlc.py#L52-L54">lines 52–54</a>:
+    <code>MAX_FIX_LOOPS = 3</code>, <code>MAX_REVISION_LOOPS = 2</code>.
+  </aside>
+
+  <h2 id="anatomy">4 · Anatomy of one station</h2>
+  <p>
+    Everything the factory does is visible in a single agent station. Let's dissect one real
+    example: the <strong>plan</strong> phase of run <code>888e5177</code>, the run that built
+    the demo CLI in this repo. Seven things happen, in order:
+  </p>
+  <ol class="steps">
+    <li>
+      <h3>The workflow declares the phase</h3>
+      <p>
+        Four lines of Python say: this phase is named <code>plan</code>, an agent called
+        <code>planner</code> owns it, the answer must have the shape <code>PlanOutput</code>,
+        and two gates will check the result.
+      </p>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_plan_build_test.py#L41-L44">adws/adw_plan_build_test.py, lines 41–44</a>
+      </aside>
+    </li>
+    <li>
+      <h3>The roster says who the planner is</h3>
+      <p>
+        A YAML config file — the <strong>roster</strong> — defines each agent: which model it runs,
+        how hard it thinks, which tools it gets, and <em>which folders it is allowed to write</em>.
+        The planner may only write into <code>specs/</code>. That is not a polite request in a prompt;
+        the harness enforces it. More on the roster in section 6.
+      </p>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_sssf_config/sssf.config.yaml#L40-L62">adws/adw_sssf_config/sssf.config.yaml, lines 40–62</a> (the planner entry, including <code>writes: specs/</code>)
+      </aside>
+    </li>
+    <li>
+      <h3>The prompt is rendered from files, not improvised</h3>
+      <p>
+        Each agent's instructions live in two Markdown template files (<code>system.md</code> and
+        <code>user.md</code>). A 21-line renderer fills in <code>{{placeholders}}</code> — your request,
+        plus the previous agent's structured handoff. The exact prompt sent is saved to disk, so you can
+        always read precisely what the agent was told.
+      </p>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        Renderer: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/prompts.py#L8-L12">adws/adw_modules/prompts.py, lines 8–12</a>.
+        Assembly and audit copy: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/agents.py#L84-L92">adws/adw_modules/agents.py, lines 84–92</a>.
+        Templates: <code>adws/adw_data/prompt_engineering/&lt;agent&gt;/</code>.
+      </aside>
+    </li>
+    <li>
+      <h3>The agent runs as a subprocess</h3>
+      <p>
+        The factory launches pi like any other command-line program: a child process with explicit
+        flags for model, tool list, and session ID. Streaming JSON events come back over a pipe.
+        No SDK magic — if you can read a <code>subprocess.Popen</code> call, you can read the whole integration.
+      </p>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        Command construction: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/agent_pi.py#L232-L249">adws/adw_modules/agent_pi.py, lines 232–249</a>.
+        Reading the event stream: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/agent_pi.py#L268-L297">lines 268–297</a>.
+      </aside>
+    </li>
+    <li>
+      <h3>The answer must fit a typed envelope</h3>
+      <p>
+        The agent may not answer in prose. Its final message must be a JSON object matching a declared
+        schema — an <strong>envelope</strong>. Every envelope shares four base fields:
+      </p>
+      <pre><code>class EnvelopeBase(BaseModel):
+    status: Literal["success", "fail"]
+    summary: str = ""
+    artifacts: list[str] = Field(default_factory=list)
+    notes_for_next_agent: str = ""</code></pre>
+      <p>
+        Specialized envelopes add fields: <code>BuildOutput</code> adds <code>changed_files</code>,
+        <code>ReviewOutput</code> adds <code>approved</code> and <code>blocking</code>. This is how
+        context moves between stations — structured claims, not chat history.
+      </p>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        Base: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/data_types.py#L72-L78">adws/adw_modules/data_types.py, lines 72–78</a>.
+        Subclasses (<code>PlanOutput</code>, <code>BuildOutput</code>, <code>ReviewOutput</code>, <code>DocumentOutput</code>…): lines 81–128.
+      </aside>
+    </li>
+    <li>
+      <h3>Bad answers get bounded retries — in the same conversation</h3>
+      <p>
+        If the agent's reply is not valid JSON for the schema, the factory does not crash and does not
+        loop forever. It tells the agent, inside the same session, exactly what was wrong and asks again —
+        at most <code>JSON_FIX_ATTEMPTS = 2</code> extra times. Then the phase fails honestly.
+      </p>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        Retry loop: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/agents.py#L267-L287">adws/adw_modules/agents.py, lines 267–287</a>.
+        JSON extraction: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/agents.py#L253-L264">lines 253–264</a>.
+      </aside>
+    </li>
+    <li>
+      <h3>Gates verify the claims</h3>
+      <p>
+        A <strong>gate</strong> is a small Python function that checks one claim against reality.
+        The plan phase runs two: <code>artifacts_exist</code> (every file the agent says it produced
+        is actually on disk) and <code>files_non_empty</code> (none of them are empty).
+        Other gates catch other lies:
+      </p>
+      <div class="table-wrap"><table>
+        <tr><th>Gate</th><th>What it refuses to take on faith</th></tr>
+        <tr><td><code>artifacts_exist</code></td><td>"I wrote the spec file" — does it exist?</td></tr>
+        <tr><td><code>files_non_empty</code></td><td>…and is it more than zero bytes?</td></tr>
+        <tr><td><code>diff_matches_claims</code></td><td>"I changed these files" — do they exist on disk?</td></tr>
+        <tr><td><code>verdict_consistent</code></td><td>A review that says "approved" while listing blocking problems is rejected as self-contradictory.</td></tr>
+        <tr><td><code>tests_pass(command)</code></td><td>Runs a real command and requires exit code 0.</td></tr>
+      </table></div>
+      <aside class="code-ref">
+        <span class="lbl">See the code</span>
+        All gates in one 108-line file: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/gates.py#L27-L108">adws/adw_modules/gates.py, lines 27–108</a>.
+      </aside>
+    </li>
+  </ol>
+  <p>
+    And everything above — every phase, envelope, gate result, and subprocess — is written to a
+    trace database as it happens. That is section 7.
+  </p>
+
+  <h2 id="code-stations">5 · Stations with no agent in them</h2>
+  <p>
+    The most important design choice in SSSF is a <em>missing</em> agent. There is no "tester" agent.
+    The roster file explains why, in a comment worth quoting verbatim:
+  </p>
+  <div class="callout">
+    <p style="margin:0"><em>"No tester agent: running the suite is a known command, so it is a
+    kind="code" phase over adw_modules/quality.py."</em></p>
+  </div>
+  <p>
+    The rule: if a task is a known command, <strong>run the command</strong>. Don't pay an LLM to
+    (maybe) run it for you and (maybe) report the result truthfully. The test phase is nine lines:
+  </p>
+  <pre><code>def test(run) -&gt; QualityCheckResult:
+    """Run the project's test suite. The highest-value block to wire up first."""
+    return _run(QualityCheckSpec(
+        name="test",
+        area="backend",
+        operation="build",
+        argv=["uv", "run", "--with", "pytest", "pytest", "-q"],
+        timeout_seconds=600,
+    ), run)</code></pre>
+  <p>
+    When tests fail, the failure output is wrapped into the <em>same envelope format</em> an agent
+    would produce, and handed to the builder agent as its next input — "here is what broke, fix it."
+    Code and agents speak one language, so they can take turns.
+  </p>
+  <aside class="code-ref">
+    <span class="lbl">See the code</span>
+    Test block: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/quality.py#L138-L146">adws/adw_modules/quality.py, lines 138–146</a>.
+    Failure-to-envelope adapter: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/quality.py#L193-L211">lines 193–211</a>.
+    Roster comment: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_sssf_config/sssf.config.yaml#L103-L104">sssf.config.yaml, lines 103–104</a>.
+  </aside>
+  <p>
+    Technically, every phase declares a <code>kind</code>: <code>"engineer"</code> (your request),
+    <code>"agent"</code> (an LLM works), or <code>"code"</code> (plain Python works). The runner treats
+    them identically — same tracing, same sequencing. A <code>code</code> phase is just Python inside a
+    <code>with</code> block.
+  </p>
+  <aside class="code-ref">
+    <span class="lbl">See the code</span>
+    The three kinds: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/data_types.py#L16">data_types.py, line 16</a>.
+    The one rule that separates them: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/runner.py#L36-L39">runner.py, lines 36–39</a>
+    (<code>ph.call()</code> — talking to an agent — is only legal inside an agent phase).
+  </aside>
+
+  <h2 id="adws">6 · The workflow catalog and the roster</h2>
+  <h3>Twelve workflows, one pattern</h3>
+  <p>
+    Each ADW script is one assembly line. Small ones exist for single jobs; big ones chain stations.
+    The whole catalog, smallest to largest:
+  </p>
+  <div class="table-wrap"><table>
+    <tr><th>Script</th><th>Chain</th></tr>
+    <tr><td><code>adw_prompt.py</code></td><td>run any one agent on a request</td></tr>
+    <tr><td><code>adw_scout.py</code></td><td>read-only reconnaissance → findings list</td></tr>
+    <tr><td><code>adw_plan.py</code></td><td>planner → spec file</td></tr>
+    <tr><td><code>adw_build.py</code></td><td>builder only</td></tr>
+    <tr><td><code>adw_build_test.py</code></td><td>builder → test ⟲ fix (≤3)</td></tr>
+    <tr><td><code>adw_build_review.py</code></td><td>builder → reviewer ⟲ revise (≤2)</td></tr>
+    <tr><td><code>adw_quality.py</code></td><td>quality blocks only (code, no agent)</td></tr>
+    <tr><td><code>adw_document.py</code></td><td>capture diff → documenter</td></tr>
+    <tr><td><code>adw_plan_build.py</code></td><td>planner → builder → commit</td></tr>
+    <tr><td><code>adw_plan_build_test.py</code></td><td>planner → builder → test ⟲ fix → commit</td></tr>
+    <tr><td><code>adw_plan_build_test_quality.py</code></td><td>…plus lint/typecheck/build blocks</td></tr>
+    <tr><td><code>adw_simple_sdlc.py</code></td><td>the full line from section 3</td></tr>
+  </table></div>
+  <p>
+    The crucial property: retry limits, orderings, and acceptance rules are <em>constants in
+    version-controlled Python</em>, not decisions an LLM makes at run time. The factory's behavior is
+    reviewable in a pull request.
+  </p>
+  <h3>The roster: capability as configuration</h3>
+  <p>
+    Five agents are defined in one YAML file. Each entry answers: which model? how much thinking?
+    which tools? which paths may it write?
+  </p>
+  <div class="table-wrap"><table>
+    <tr><th>Agent</th><th>Job</th><th>May write</th><th>Notable tools</th></tr>
+    <tr><td>planner</td><td>turn a request into a spec</td><td><code>specs/</code> only</td><td>read, bash, write, subagents</td></tr>
+    <tr><td>builder</td><td>implement the spec</td><td>anything except protected files</td><td>read, bash, edit, write</td></tr>
+    <tr><td>scout</td><td>explore and report</td><td>nothing</td><td>read-only + subagents</td></tr>
+    <tr><td>reviewer</td><td>judge the build against the spec</td><td>nothing</td><td>read-only (no edit tool at all)</td></tr>
+    <tr><td>documenter</td><td>write docs</td><td><code>docs/</code>, <code>app_docs/</code>, <code>**/*.md</code></td><td>read, write, edit</td></tr>
+  </table></div>
+  <p>
+    Read the reviewer's row again: the agent that judges the work <em>cannot edit files</em> — the
+    tool simply is not in its list. And "protected files" means the factory's own machinery
+    (<code>adws/</code>) is off-limits to every agent: the workers cannot rewire the factory.
+    This is the harness idea in miniature: don't ask the model to behave; make misbehavior impossible.
+  </p>
+  <aside class="code-ref">
+    <span class="lbl">See the code</span>
+    Full roster: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_sssf_config/sssf.config.yaml#L39-L143">sssf.config.yaml, lines 39–143</a>.
+    Protected files: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_sssf_config/sssf.config.yaml#L29-L32">lines 29–32</a>.
+    Documenter's write allowlist: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_sssf_config/sssf.config.yaml#L131-L135">lines 131–135</a>.
+  </aside>
+
+  <h2 id="trace">7 · Memory and receipts: the trace</h2>
+  <p>
+    Every run gets an 8-character ID (an <code>adw_id</code>) and every event lands in a local SQLite
+    database with seven tables: sessions, phases, events, envelopes, gate results, processes, and
+    agent sessions. Each event is also appended to a plain JSONL file first, so even a crash
+    mid-write leaves a record.
+  </p>
+  <p>Two consequences matter for a beginner:</p>
+  <p>
+    <strong>You can interrogate any claim.</strong> "Did the tests really pass?" is a SQL query, not
+    an act of faith. The repo ships shortcuts: <code>just sessions</code> (recent runs with token
+    counts and dollar cost), <code>just phases &lt;adw_id&gt;</code> (every station of one run with
+    pass/fail), <code>just obs</code> (a live web visualizer).
+  </p>
+  <p>
+    <strong>You can resume a crashed run.</strong> Launching any ADW with <code>--adw-id 8d26a508</code>
+    joins that existing session instead of minting a new one: the phase counter continues where it
+    stopped, and each agent reconnects to its own previous conversation (its context window) if the
+    model hasn't changed. A run that died on Tuesday continues on Wednesday, in the same trace.
+  </p>
+  <aside class="code-ref">
+    <span class="lbl">See the code</span>
+    Mint-or-join: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/session.py#L38-L50">adws/adw_modules/session.py, lines 38–50</a>.
+    SQLite + WAL setup: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/tracer.py#L103-L113">tracer.py, lines 103–113</a>; schema: lines 17–90.
+    Phase-counter continuation: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/runner.py#L52">runner.py, line 52</a>.
+    Agent-session rejoin: <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/adws/adw_modules/agents.py#L228-L232">agents.py, lines 228–232</a>.
+  </aside>
+
+  <h2 id="proof">8 · Proof: what this factory actually built</h2>
+  <p>
+    Theory is cheap. Here is the entire input the factory received — the file
+    <code>requests/spendlog-cli.md</code>, four lines long:
+  </p>
+  <pre><code>Build a command-line expense tracker in Python: `uv run python -m spendlog &lt;command&gt;`
+  with subcommands add, list, and report.
+Where: src/spendlog/ (new package), tests/ (new pytest tests), pyproject.toml (new, ...)
+Done means: `add` appends an expense (date YYYY-MM-DD, amount, category, note) to
+  data/expenses.csv creating it with a header if missing; `list` prints expenses with
+  optional --category and --month filters; `report` prints per-category totals ...;
+  invalid amounts and dates exit non-zero with a message on stderr;
+  `uv run --with pytest pytest -q` passes ...
+Out of scope: currencies, budgets, editing or deleting entries, config files, any GUI.</code></pre>
+  <p>
+    Note the shape: <em>what</em>, <em>where</em>, <em>done means</em>, <em>out of scope</em>.
+    "Done means" is the load-bearing line — it is what the gates and the test phase can verify.
+  </p>
+  <div class="callout good">
+    <p style="margin:0.25rem 0"><strong>Run 888e5177 — success, ~3 minutes, $0.53.</strong>
+    The planner wrote a 12.1&nbsp;KB spec. The builder created
+    <code>src/spendlog/</code> (cli, storage), four test files, and <code>pyproject.toml</code>.
+    The code-lane test phase ran pytest: 8 tests passed on the first attempt. Only then did the
+    chain commit — <code>16ebb96 "Add spendlog CLI expense tracker with tests"</code>, authored by
+    the workflow itself. The full quote above is in the repo:
+    <a href="https://github.com/az9713/sssf-demo/blob/0e9bd6c/requests/spendlog-cli.md">requests/spendlog-cli.md</a>;
+    the result is <a href="https://github.com/az9713/sssf-demo/tree/0e9bd6c/src/spendlog">src/spendlog/</a>
+    and <a href="https://github.com/az9713/sssf-demo/tree/0e9bd6c/tests">tests/</a>.</p>
+  </div>
+  <div class="callout bad">
+    <p style="margin:0.25rem 0"><strong>Run 8d26a508 — honest failure, and why that's the point.</strong>
+    A second request added budgets. Five of six phase groups went green: the spec was committed
+    <em>before</em> any code existed (<code>d035b68</code> — so the plan can't be quietly rewritten to
+    match whatever got built), the builder added <code>budgets.py</code>, and 16 tests passed. Then the
+    API account ran out of credits mid-review. The factory retried twice inside the same session,
+    then <em>failed the phase and said so</em> — all three provider errors are recorded in the trace.
+    No fake approval, no silent skip. Relaunching with <code>--adw-id 8d26a508</code> rejoined the same
+    session, phases continuing at sequence 07. The verified build was committed as <code>7ebc99e</code>
+    with the circumstances in the message.</p>
+  </div>
+  <p>
+    That second story is the factory working <em>correctly</em>. A system you can trust is not one
+    that never fails — it is one whose failures are visible, bounded, and resumable.
+  </p>
+
+  <h2 id="try">9 · Run it yourself</h2>
+  <p>
+    The repo's <a href="https://github.com/az9713/sssf-demo#run-it-yourself">README</a> has the full
+    steps (install <code>uv</code>, node + pi, <code>sqlite3</code>, <code>just</code>; add a funded
+    API key). The commands map one-to-one to what you just read:
+  </p>
+  <div class="table-wrap"><table>
+    <tr><th>Command</th><th>What it exercises</th></tr>
+    <tr><td><code>just demo</code></td><td>two cheap read-only runs — proves the whole spine end to end</td></tr>
+    <tr><td><code>just sdlc requests/spendlog-cli.md</code></td><td>plan → build → test → commit (section 3's shorter sibling)</td></tr>
+    <tr><td><code>just simple-sdlc &lt;request.md&gt;</code></td><td>the full assembly line</td></tr>
+    <tr><td><code>just sessions</code> / <code>just phases &lt;id&gt;</code></td><td>read the receipts</td></tr>
+  </table></div>
+  <p>
+    One caveat from this deployment: the roster is currently parked on a free-tier model provider
+    whose rate limit is far below an agent prompt (8,000 tokens/minute vs ~88,000-token prompts) —
+    swap a funded provider into <code>.env</code> and the roster before running.
+  </p>
+
+  <h2 id="glossary">Glossary</h2>
+  <dl class="gloss">
+    <dt>Agent</dt><dd>An LLM in a loop with tools (read, edit, run commands), pursuing a goal until it stops.</dd>
+    <dt>Harness</dt><dd>The enforced boundaries around an agent: tools, writable paths, prompts, output schema, retry policy.</dd>
+    <dt>ADW (AI Developer Workflow)</dt><dd>A deterministic Python script that sequences agent and code phases; the factory's assembly line.</dd>
+    <dt>Phase / station</dt><dd>One step of an ADW. Kind is <code>engineer</code> (your request), <code>agent</code> (LLM), or <code>code</code> (plain Python).</dd>
+    <dt>Envelope</dt><dd>The typed JSON object an agent must return; the only way context passes between phases.</dd>
+    <dt>Gate</dt><dd>A small function that verifies one of the envelope's claims against reality (files exist, tests pass, verdict is self-consistent).</dd>
+    <dt>Roster</dt><dd>The YAML config declaring each agent's model, tools, and write permissions.</dd>
+    <dt>Trace</dt><dd>The SQLite + JSONL record of every session, phase, envelope, gate result, and subprocess.</dd>
+    <dt>adw_id</dt><dd>The 8-character ID of one run; pass it back via <code>--adw-id</code> to resume.</dd>
+    <dt>pi</dt><dd>The coding agent used here (Mario Zechner's <a href="https://github.com/badlogic/pi-mono">pi-mono</a>), driven headless over JSON.</dd>
+  </dl>
+
+  <footer>
+    <p>
+      Concept and upstream factory: <a href="https://www.youtube.com/@indydevdan">IndyDevDan</a> —
+      <a href="https://github.com/disler/super-simple-software-factory">disler/super-simple-software-factory</a>.
+      This walkthrough documents the working Windows deployment at
+      <a href="https://github.com/az9713/sssf-demo">az9713/sssf-demo</a> (all links pinned to commit
+      <code>0e9bd6c</code>). Companion demo report:
+      <a href="https://az9713.github.io/sssf-demo/">az9713.github.io/sssf-demo</a>.
+    </p>
+  </footer>
+</main>
