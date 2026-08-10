@@ -6,6 +6,10 @@
 
 [![Demo report screenshot](docs/screenshot.jpg)](https://az9713.github.io/sssf-demo/)
 
+📘 **New to agents and factories? Read the walkthrough: [How SSSF works, explained from zero](https://az9713.github.io/sssf-demo/how-sssf-works.html)**
+
+[![How SSSF works screenshot](docs/screenshot-how-sssf-works.png)](https://az9713.github.io/sssf-demo/how-sssf-works.html)
+
 ## What this is
 
 [IndyDevDan](https://www.youtube.com/@indydevdan) published a video called **"Super Simple Software Factory"** and the companion repo [disler/super-simple-software-factory](https://github.com/disler/super-simple-software-factory). The idea: *agents plus code*. Deterministic Python scripts — **ADWs** (AI Developer Workflows) — own sequencing, retries, and acceptance. Coding agents (the [pi coding agent](https://github.com/badlogic/pi-mono)) work inside bounded phases. Typed JSON envelopes carry context between phases, gates validate every claim, and every event streams into a SQLite trace. **Agent proposes, code disposes.**
